@@ -23,26 +23,21 @@ app.post("/alexa", async (req, res) => {
       });
     }
 
-    // 🔵 Cuando hacen una pregunta
+    // 🔵 Cuando hacen una petición
     if (requestType === "IntentRequest") {
       const intent = req.body.request.intent;
 
       if (intent.name === "AskAIIntent") {
 
-        const userQuery = intent.slots?.consulta?.value;
+        // 🔥 Captura robusta del texto del usuario
+        let userQuery = intent.slots?.consulta?.value;
 
-        // ⚠️ Si no entendió la pregunta
+        // 🔥 Fallback si Alexa no detecta bien el slot
         if (!userQuery) {
-          return res.json({
-            version: "1.0",
-            response: {
-              outputSpeech: {
-                type: "PlainText",
-                text: "No entendí bien tu pregunta. Intenta decir por ejemplo: dime seguido de lo que quieres saber."
-              },
-              shouldEndSession: false
-            }
-          });
+          userQuery =
+            req.body.request?.intent?.slots?.consulta?.resolutions?.resolutionsPerAuthority?.[0]?.values?.[0]?.value?.name ||
+            req.body.request?.intent?.slots?.consulta?.value ||
+            "Saluda y pregunta en qué puedes ayudar";
         }
 
         // 🧠 Llamada a la IA
@@ -54,7 +49,7 @@ app.post("/alexa", async (req, res) => {
               {
                 role: "system",
                 content:
-                  "Eres un asistente personal inteligente. Respondes preguntas, ayudas con información general, puedes traducir, explicar temas y conversar de forma clara, útil y natural."
+                  "Eres un asistente personal inteligente. Ayudas con información general, resuelves dudas, traduces idiomas y conversas de forma clara, natural y útil."
               },
               {
                 role: "user",
@@ -86,7 +81,7 @@ app.post("/alexa", async (req, res) => {
       }
     }
 
-    // 🔻 Fallback general
+    // 🔻 Fallback general (si algo raro pasa)
     return res.json({
       version: "1.0",
       response: {
@@ -98,7 +93,7 @@ app.post("/alexa", async (req, res) => {
     });
 
   } catch (error) {
-    console.log("ERROR:", error);
+    console.log("ERROR:", error?.response?.data || error.message);
 
     return res.json({
       version: "1.0",
@@ -112,7 +107,7 @@ app.post("/alexa", async (req, res) => {
   }
 });
 
-// Ruta base para verificar servidor
+// 🧪 Ruta base para verificar servidor
 app.get("/", (req, res) => {
   res.send("Servidor activo");
 });
